@@ -2,67 +2,79 @@
 
 FlowDesk is a full-stack project and task management application built with FastAPI, React, TypeScript, and PostgreSQL.
 
-The application allows authenticated users to create projects, organize tasks, manage priorities, and track progress through a responsive web interface.
+The application enables users to register, authenticate, manage their own projects, and organize tasks through a responsive web interface.
 
 ## Features
 
 ### Authentication & Security
+
 - User registration and login
 - Password hashing
-- JWT access tokens
+- JWT-based authentication
 - Protected frontend routes
-- Backend authentication
+- Backend authorization
 - Project and task ownership validation
 
 ### Project Management
-- Create projects
-- View owned projects
-- Edit project details
-- Delete projects without associated tasks
-- Restrict access to other users' projects
+
+- Create, view, update, and delete projects
+- View projects belonging to the authenticated user
+- Prevent unauthorized access to other users' projects
+- Prevent deletion of projects containing tasks
 
 ### Task Management
+
 - Create, view, update, and delete tasks
 - Associate tasks with projects
 - Manage task statuses and priorities
-- Assign tasks to the current user
-- Restrict access to tasks belonging to other users
+- Assign tasks to the authenticated user
+- Restrict access to other users' tasks
 
 ### Dashboard
+
 - View project and task information
-- Navigate between application pages
+- Navigate between application sections
 - Responsive interface
 
 ## Tech Stack
 
-| Backend | Frontend |
+| Backend | Purpose |
 |---|---|
-| Python | React |
-| FastAPI | TypeScript |
-| PostgreSQL | Vite |
-| SQLAlchemy | React Router |
-| Alembic | Axios |
-| Pydantic | CSS |
-| JWT | |
-| Pytest | |
+| Python | Programming language |
+| FastAPI | REST API framework |
+| PostgreSQL | Relational database |
+| SQLAlchemy | Database ORM |
+| Alembic | Database migrations |
+| Pydantic | Data validation |
+| python-jose | JWT handling |
+| pwdlib | Password hashing |
+| Pytest | Automated testing |
+| Uvicorn | ASGI server |
+
+| Frontend | Purpose |
+|---|---|
+| React | User interface |
+| TypeScript | Static typing |
+| Vite | Development server and production builds |
+| React Router | Client-side routing |
+| Axios | HTTP requests |
+| CSS | Styling and responsive layouts |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    A[React Frontend] -->|HTTP requests| B[FastAPI]
+    A[React + TypeScript] -->|HTTP requests| B[FastAPI]
     B --> C[Authentication]
-    B --> D[Project and Task Routes]
+    B --> D[Projects and Tasks]
     C --> E[SQLAlchemy]
     D --> E
     E --> F[(PostgreSQL)]
 ```
 
-The frontend communicates with the FastAPI backend through a REST API.
+The frontend communicates with the backend through a REST API.
 
-The backend handles authentication, data validation, business rules, and database operations.
-
-SQLAlchemy manages database access, while Alembic manages schema migrations.
+FastAPI handles requests, authentication, validation, and business rules. SQLAlchemy provides database access, while Alembic manages database schema migrations.
 
 ## Project Structure
 
@@ -86,24 +98,26 @@ FlowDesk/
 │   ├── alembic.ini
 │   └── requirements.txt
 ├── frontend/
+│   ├── public/
 │   ├── src/
 │   │   ├── api/
+│   │   ├── components/
 │   │   ├── pages/
 │   │   ├── routes/
 │   │   ├── types/
-│   │   ├── utils/
 │   │   ├── App.tsx
 │   │   ├── main.tsx
 │   │   └── index.css
 │   ├── package.json
 │   └── vite.config.ts
+├── .env.example
 ├── .gitignore
 └── README.md
 ```
 
 ## Database Design
 
-FlowDesk uses three main entities.
+FlowDesk uses three main database entities.
 
 ```mermaid
 erDiagram
@@ -136,33 +150,29 @@ erDiagram
 - `project_id`
 - `assigned_to`
 
-A user can own multiple projects.
-
-A project can contain multiple tasks.
-
-Each task belongs to a project and can optionally be assigned to a user.
+A user can own multiple projects. Each project can contain multiple tasks. A task belongs to a project and can optionally be assigned to a user.
 
 ## Authentication & Authorization
 
-FlowDesk uses JWT access tokens.
+FlowDesk uses JWT access tokens for authentication.
 
-The authentication flow works as follows.
+### Authentication Flow
 
-1. The user registers an account.
+1. A user registers an account.
 2. The backend hashes the password before storing it.
-3. The user submits login credentials.
+3. The user logs in with their credentials.
 4. The backend verifies the password.
-5. The backend creates a JWT access token.
+5. The backend generates a JWT access token.
 6. The frontend sends the token with protected requests.
 7. The backend validates the token and checks resource ownership.
 
-Protected API requests use the following header.
+Protected requests include the following HTTP header.
 
 ```http
 Authorization: Bearer <access_token>
 ```
 
-Users can access only their own projects and associated tasks.
+Project and task ownership is validated on the backend.
 
 ## API Endpoints
 
@@ -172,12 +182,21 @@ Users can access only their own projects and associated tasks.
 |---|---|---|
 | POST | `/login` | Authenticate a user |
 
+The login endpoint accepts `application/x-www-form-urlencoded`
+data with `username` and `password` fields. Use your registered
+email address as the username.
+
+On successful authentication, the API returns a JWT access token
+for accessing protected endpoints.
+
 ### Users
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/users` | Register a user |
+| GET | `/users` | List users |
 | GET | `/users/me` | Get the authenticated user |
+| GET | `/users/{user_id}` | Get a user by ID |
 
 ### Projects
 
@@ -210,25 +229,59 @@ Users can access only their own projects and associated tasks.
 
 ### Prerequisites
 
-Install the following tools before running the application.
+Before running FlowDesk, install the following tools.
 
-- Python 3.10 or newer
-- Node.js and npm compatible with the installed Vite version
+- Python
+- Node.js and npm compatible with the project's Vite version
 - PostgreSQL
 - Git
 
 ### 1. Clone the Repository
 
-Replace `<repository-url>` with the GitHub repository URL.
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/nikolazivkoviic/FlowDesk.git
 cd FlowDesk
 ```
 
-### 2. Set Up the Backend
+### 2. Configure Environment Variables
 
-Navigate to the backend folder.
+Copy `.env.example` to `.env` in the project root.
+
+On Windows PowerShell
+
+```powershell
+Copy-Item .env.example .env
+```
+
+On macOS or Linux
+
+```bash
+cp .env.example .env
+```
+
+Create a PostgreSQL database and update `.env` with your local credentials.
+
+The required variables are
+
+```env
+DATABASE_URL=postgresql+psycopg2://YOUR_USER:YOUR_PASSWORD@localhost:5432/flowdesk
+SECRET_KEY=replace_with_a_secure_random_key
+```
+
+Replace the placeholder values before starting the application.
+
+Generate a random JWT secret with
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Keep `.env` private. Never commit database passwords or JWT secrets.
+
+### 3. Set Up the Backend
+
+Navigate to the backend directory.
 
 ```bash
 cd backend
@@ -246,7 +299,7 @@ Activate it on Windows PowerShell.
 .\venv\Scripts\Activate.ps1
 ```
 
-On macOS or Linux.
+On macOS or Linux
 
 ```bash
 source venv/bin/activate
@@ -258,45 +311,27 @@ Install dependencies.
 python -m pip install -r requirements.txt
 ```
 
-### 3. Configure PostgreSQL
-
-Create a PostgreSQL database for FlowDesk.
-
-Configure the backend environment variables using your local database credentials and a secure JWT secret.
-
-Keep your local `.env` file outside version control.
-
-Never commit passwords, database credentials, or JWT secrets to GitHub.
-
-### 4. Run Database Migrations
-
-From the backend directory, run.
+Apply database migrations.
 
 ```bash
 alembic upgrade head
 ```
 
-This applies the existing database migrations.
-
-### 5. Start the Backend
+Start the backend server.
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-The API should be available at
+The API is available at
 
-```text
 http://127.0.0.1:8000
-```
 
-Swagger API documentation is available at
+Interactive Swagger documentation is available at
 
-```text
 http://127.0.0.1:8000/docs
-```
 
-### 6. Set Up the Frontend
+### 4. Set Up the Frontend
 
 Open a new terminal from the project root.
 
@@ -316,68 +351,53 @@ Start the development server.
 npm run dev
 ```
 
-Open the URL shown in the terminal, usually
+Open the URL displayed in the terminal, usually
 
-```text
 http://localhost:5173
-```
 
-The backend and PostgreSQL must also be running.
+Keep the backend and frontend servers running while using the application.
 
 ## Testing
 
 The backend includes automated tests using Pytest and FastAPI TestClient.
 
-Current test coverage includes
+Current tests cover
 
-- Health check
+- API health check
 - User registration and login
 - Authenticated user information
 - Project creation and retrieval
 - Task creation and retrieval
-- Project access restrictions
+- Project ownership restrictions
 
-Configure the test database before running tests.
+Configure the dedicated test database used by the test fixtures before running the tests. Check `backend/tests/conftest.py` for the test database configuration.
 
-From the backend directory, run.
+From the backend directory, run
 
 ```bash
 python -m pytest
 ```
 
-Use a dedicated test database to avoid modifying development data.
+### Frontend Build
 
-## Screenshots
+From the frontend directory, run
 
-The following application screens are intended for the project gallery.
+```bash
+npm run build
+```
 
-- Login
-- Dashboard
-- Projects
-- Tasks
+This checks TypeScript compilation and creates a production build in `dist/`.
 
-## Future Improvements
-
-Potential improvements include
-
-- Team collaboration
-- Role-based access control
-- Task deadlines
-- Activity history
-- Docker support
-- CI/CD pipelines
-- Additional automated tests
-- Production deployment
 
 ## Project Goals
 
-FlowDesk was developed as a personal software engineering portfolio project.
+FlowDesk is a personal software engineering portfolio project.
 
 The project focuses on
 
 - REST API design
 - Relational database modeling
 - Authentication and authorization
-- Full-stack integration
+- Frontend and backend integration
 - Automated testing
-- Maintainable code organization
+- Maintainable application architecture
