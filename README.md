@@ -74,7 +74,9 @@ flowchart TD
 
 The frontend communicates with the backend through a REST API.
 
-FastAPI handles requests, authentication, validation, and business rules. SQLAlchemy provides database access, while Alembic manages database schema migrations.
+FastAPI handles requests, authentication, validation, and business rules.
+
+SQLAlchemy provides database access, while Alembic manages database schema migrations.
 
 ## Project Structure
 
@@ -95,6 +97,8 @@ FlowDesk/
 │   │   └── dependencies.py
 │   ├── alembic/
 │   ├── tests/
+│   │   ├── conftest.py
+│   │   └── test_main.py
 │   ├── alembic.ini
 │   └── requirements.txt
 ├── frontend/
@@ -109,6 +113,7 @@ FlowDesk/
 │   │   ├── main.tsx
 │   │   └── index.css
 │   ├── package.json
+│   ├── package-lock.json
 │   └── vite.config.ts
 ├── .env.example
 ├── .gitignore
@@ -150,7 +155,11 @@ erDiagram
 - `project_id`
 - `assigned_to`
 
-A user can own multiple projects. Each project can contain multiple tasks. A task belongs to a project and can optionally be assigned to a user.
+A user can own multiple projects.
+
+Each project can contain multiple tasks.
+
+A task belongs to a project and can optionally be assigned to a user. The API restricts task assignment to the authenticated user.
 
 ## Authentication & Authorization
 
@@ -182,21 +191,16 @@ Project and task ownership is validated on the backend.
 |---|---|---|
 | POST | `/login` | Authenticate a user |
 
-The login endpoint accepts `application/x-www-form-urlencoded`
-data with `username` and `password` fields. Use your registered
-email address as the username.
+The login endpoint accepts `application/x-www-form-urlencoded` data with `username` and `password` fields. Use your registered email address as the username.
 
-On successful authentication, the API returns a JWT access token
-for accessing protected endpoints.
+On successful authentication, the API returns a JWT access token for accessing protected endpoints.
 
 ### Users
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/users` | Register a user |
-| GET | `/users` | List users |
 | GET | `/users/me` | Get the authenticated user |
-| GET | `/users/{user_id}` | Get a user by ID |
 
 ### Projects
 
@@ -238,7 +242,6 @@ Before running FlowDesk, install the following tools.
 
 ### 1. Clone the Repository
 
-
 ```bash
 git clone https://github.com/nikolazivkoviic/FlowDesk.git
 cd FlowDesk
@@ -260,9 +263,9 @@ On macOS or Linux
 cp .env.example .env
 ```
 
-Create a PostgreSQL database and update `.env` with your local credentials.
+Create a PostgreSQL database for FlowDesk and update `.env` with your local credentials.
 
-The required variables are
+The application requires the following variables.
 
 ```env
 DATABASE_URL=postgresql+psycopg2://YOUR_USER:YOUR_PASSWORD@localhost:5432/flowdesk
@@ -276,6 +279,8 @@ Generate a random JWT secret with
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
+
+Copy the generated value into `SECRET_KEY` in your local `.env` file.
 
 Keep `.env` private. Never commit database passwords or JWT secrets.
 
@@ -342,7 +347,7 @@ cd frontend
 Install dependencies.
 
 ```bash
-npm install
+npm ci
 ```
 
 Start the development server.
@@ -370,15 +375,29 @@ Current tests cover
 - Task creation and retrieval
 - Project ownership restrictions
 
-Configure the dedicated test database used by the test fixtures before running the tests. Check `backend/tests/conftest.py` for the test database configuration.
+### Test Database Configuration
 
-From the backend directory, run
+Create a separate PostgreSQL database for automated tests, for example `flowdesk_test`.
+
+Add the following variable to your local `.env` file and replace the placeholder credentials.
+
+```env
+TEST_DATABASE_URL=postgresql+psycopg2://YOUR_USER:YOUR_PASSWORD@localhost:5432/flowdesk_test
+```
+
+**Warning:** The test fixture drops and recreates database tables before each test.
+
+Always use a dedicated test database. Never point `TEST_DATABASE_URL` to the development or production database.
+
+### Run Backend Tests
+
+From the backend directory, with the virtual environment activated, run
 
 ```bash
 python -m pytest
 ```
 
-### Frontend Build
+## Frontend Build
 
 From the frontend directory, run
 
@@ -388,6 +407,11 @@ npm run build
 
 This checks TypeScript compilation and creates a production build in `dist/`.
 
+## Future Improvements
+
+- Team collaboration and role-based access control
+- Task deadlines and activity history
+- Docker support and CI/CD pipelines
 
 ## Project Goals
 
